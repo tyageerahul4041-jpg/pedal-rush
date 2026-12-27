@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#0d1420" />
+  <title>Pedal Rush 3D</title>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar"><div class="brand">PEDAL <span>RUSH</span><small>3D</small></div><button id="sound" class="sound">Sound: on</button></header>
+    <main class="game-shell">
+      <div id="viewport">
+        <div class="hud top-hud"><div class="position"><b id="position">8</b><small>/8</small></div><div class="progress"><i id="progress"></i></div><div id="timer" class="timer">0:00.0</div></div>
+        <div class="hud bottom-hud"><div class="speed"><b id="speed">0</b><small>KM/H</small></div><div class="stamina"><div class="stamina-head">STAMINA <span id="draft" class="draft" hidden>DRAFTING</span></div><div class="meter"><i id="staminaFill"></i></div></div></div>
+        <div id="message" class="message">GET READY</div>
+        <section id="startPanel" class="overlay"><div class="panel"><div class="eyebrow">MOUNTAIN ROAD · 900 M</div><h1>Pedal <em>Rush</em></h1><p>Race seven rivals through a winding mountain pass. Draft behind riders, save stamina, and sprint for the finish.</p><div class="instructions"><span>← / →</span> Steer <span>SPACE</span> Sprint <span>↓</span> Brake</div><button id="start" class="primary">START RACE</button></div></section>
+        <section id="finishPanel" class="overlay" hidden><div class="panel"><div class="eyebrow">RACE COMPLETE</div><h2 id="finishPlace">3rd PLACE</h2><p id="finishTime">Your time: 0:00.0</p><button id="again" class="primary">RACE AGAIN</button></div></section>
+      </div>
+      <div class="controls"><button id="left">‹ <span>LEFT</span></button><button id="right"><span>RIGHT</span> ›</button><button id="sprint" class="sprint">SPRINT</button></div>
+      <p class="hint">Steer with buttons or arrow keys · Hold SPRINT for a burst · Brake before tight turns</p>
+    </main>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
