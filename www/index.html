@@ -89,6 +89,34 @@ kbd{font:600 12px var(--body);background:var(--panel);border:1px solid var(--lin
 .help{margin:0;color:var(--muted);font-size:14px}
 @media (pointer:coarse){.help{display:none}}
 @media (prefers-reduced-motion:reduce){.msg.pop{animation:none;opacity:1}}
+
+/* Career, coin wallet and bike garage */
+.career-box{margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(23,28,38,.92);display:flex;flex-direction:column;gap:9px}
+.career-head{display:flex;justify-content:space-between;align-items:center;color:var(--accent);font:800 16px var(--display);letter-spacing:.1em}
+.career-head span,.garage-balance{color:#f4d06f;font-weight:800}
+.career-controls{display:grid;grid-template-columns:42px 1fr 42px;gap:8px;align-items:center}
+.career-arrow{height:42px;border:1px solid var(--line);border-radius:8px;background:#222b39;color:white;font-size:28px}
+.career-arrow:disabled{opacity:.3}
+.career-stage{display:flex;flex-direction:column;align-items:center;gap:1px}
+.career-stage small{font-size:10px;color:var(--muted);letter-spacing:.12em;font-weight:800}
+.career-stage strong{font:italic 800 22px var(--display);text-transform:uppercase;text-align:center}
+.garage-open{align-self:stretch;font-size:20px;padding:9px}
+.garage-card{max-height:92%;overflow:auto}
+.garage-card h2{font-size:48px}
+.garage-balance{font-size:18px}
+.bike-shop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.shop-bike{border:1px solid var(--line);border-radius:9px;background:#171c26;color:var(--text);padding:9px;text-align:left;display:flex;gap:8px;align-items:center;min-height:58px}
+.shop-bike.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.shop-bike:disabled{opacity:.45}
+.bike-swatch{width:23px;height:23px;border-radius:50%;border:2px solid #fff5;flex:none}
+.shop-bike span{display:flex;flex-direction:column;font-weight:700;font-size:13px}
+.shop-bike small{font-size:10px;color:var(--muted)}
+.upgrade-box{border:1px solid var(--line);border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.upgrade-box>b{color:var(--accent);letter-spacing:.12em;font-size:12px}
+.upgrade-line{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.upgrade-line button{border:1px solid #536176;background:#263449;color:white;border-radius:7px;padding:7px 9px;font-weight:700}
+.upgrade-line button:disabled{opacity:.4}
+@media(max-width:420px){.bike-shop{grid-template-columns:1fr 1fr}.shop-bike{padding:7px}.upgrade-line{font-size:13px}}
 </style>
 
 <main class="wrap">
@@ -128,11 +156,37 @@ kbd{font:600 12px var(--body);background:var(--panel);border:1px solid var(--lin
           <dt><kbd>&darr;</kbd></dt><dd>Brake before sharp bends. Grass slows you down.</dd>
         </dl>
         <button class="btn" id="start" type="button">Start race</button>
+        <div class="career-box">
+          <div class="career-head"><b>CAREER</b><span id="coinCount">🪙 0</span></div>
+          <div class="career-controls">
+            <button class="career-arrow" id="stagePrev" type="button">‹</button>
+            <div class="career-stage"><small id="stageType">STAGE 1 / 5</small><strong id="stageName">Mountain Pass</strong><small id="stageState">UNLOCKED</small></div>
+            <button class="career-arrow" id="stageNext" type="button">›</button>
+          </div>
+          <button class="btn garage-open" id="garageOpen" type="button">Garage & Bike Shop</button>
+        </div>
         <div class="eyebrow" id="bestMenu" style="color:var(--muted)" hidden></div>
       </div>
     </div>
 
-    <div class="overlay" id="result" hidden>
+    
+    <div class="overlay" id="garagePanel" hidden>
+      <div class="card garage-card">
+        <div class="eyebrow">PEDAL RUSH BIKE SHOP</div>
+        <h2>Garage</h2>
+        <div class="garage-balance" id="garageBalance">🪙 0 Coins</div>
+        <p id="garageHint">Choose a bike. Finish races to earn coins and unlock more rides.</p>
+        <div class="bike-shop" id="bikeShop"></div>
+        <div class="upgrade-box">
+          <b>BIKE UPGRADES</b>
+          <div class="upgrade-line"><span>Speed <b id="speedLevel">0</b></span><button id="speedUpgrade" type="button">Upgrade · 250</button></div>
+          <div class="upgrade-line"><span>Handling <b id="handlingLevel">0</b></span><button id="handlingUpgrade" type="button">Upgrade · 250</button></div>
+          <div class="upgrade-line"><span>Stamina <b id="staminaLevel">0</b></span><button id="staminaUpgrade" type="button">Upgrade · 250</button></div>
+        </div>
+        <button class="btn" id="garageClose" type="button">Back to race</button>
+      </div>
+    </div>
+<div class="overlay" id="result" hidden>
       <div class="card">
         <div class="eyebrow" id="resEyebrow">Race over</div>
         <h2 id="resTitle">3rd</h2>
@@ -302,14 +356,14 @@ function step(dt) {
   // stamina
   const wantSprint = racing && keys.sprint && !P.exhausted && P.stamina > 0;
   P.sprinting = wantSprint;
-  if (wantSprint) { P.stamina -= 0.2 * dt; if (P.stamina <= 0) { P.stamina = 0; P.exhausted = true; } }
+  if (wantSprint) { P.stamina -= (0.2 / (1 + (career.upgrades.stamina||0)*0.08)) * dt; if (P.stamina <= 0) { P.stamina = 0; P.exhausted = true; } }
   else P.stamina = Math.min(1, P.stamina + 0.075 * dt);
   if (P.exhausted && P.stamina > 0.3) P.exhausted = false;
 
   // speed
   let a = 0;
   if (racing) {
-    a = BASE_A * (P.exhausted ? 0.88 : 1);
+    a = BASE_A * (P.exhausted ? 0.88 : 1) * (1 + (career.upgrades.speed||0)*0.035);
     if (wantSprint) a += SPR_A;
     if (P.draft) a += DRAFT_A;
     if (keys.brake) a -= BRAKE;
@@ -321,7 +375,7 @@ function step(dt) {
 
   // steering
   const steer = racing ? ((keys.right ? 1 : 0) - (keys.left ? 1 : 0)) : 0;
-  const dx = dt * 2 * (0.25 + 0.75 * sp);
+  const dx = dt * 2 * (0.25 + 0.75 * sp) * (1 + (career.upgrades.handling||0)*0.045);
   P.x += dx * steer;
   P.x -= dx * sp * seg.curve * CENTRIF;
   P.x = clamp(P.x, -2.4, 2.4);
@@ -737,6 +791,101 @@ function showResult() {
   $('resTime').textContent = fmt(P.time, 2); $('resBest').textContent = fmt(nb, 2);
   result.hidden = false; $('again').focus({ preventScroll: true });
 }
+
+
+// ---------- career, stages, coins and garage ----------
+const CAREER_STAGES = [
+  {name:'Mountain Pass', theme:'MOUNTAIN'},
+  {name:'Forest Sprint', theme:'FOREST'},
+  {name:'Snow Summit', theme:'SNOW'},
+  {name:'Desert Dash', theme:'DESERT'},
+  {name:'City Championship', theme:'CITY'}
+];
+const SHOP_BIKES = [
+  {name:'Red Comet', color:'#c4222b', price:0},
+  {name:'Blue Falcon', color:'#1688d4', price:350},
+  {name:'Toxic Green', color:'#55bd65', price:650},
+  {name:'Royal Purple', color:'#8b70c7', price:950},
+  {name:'Sunset Orange', color:'#ed7d31', price:1300},
+  {name:'Golden Bolt', color:'#e4b13a', price:1800},
+  {name:'Ice Silver', color:'#aebdca', price:2400},
+  {name:'Neon Pink', color:'#e84d9b', price:3000},
+  {name:'Carbon Black', color:'#333943', price:3800},
+  {name:'Legend Pro', color:'#f1eee8', price:5000}
+];
+const careerLoad = (key, fallback) => { try { const v=localStorage.getItem(key); return v===null?fallback:JSON.parse(v); } catch(e){ return fallback; } };
+let career = careerLoad('pedalrush.career.v1',{coins:0,unlocked:0,selected:0,owned:[0],upgrades:{speed:0,handling:0,stamina:0}});
+career.coins = Math.max(0,Number(career.coins)||0);
+career.unlocked = clamp(Number(career.unlocked)||0,0,4);
+career.selected = clamp(Number(career.selected)||0,0,career.unlocked);
+career.owned = Array.isArray(career.owned)?career.owned:[0];
+career.upgrades = career.upgrades || {speed:0,handling:0,stamina:0};
+let heroBikeColor = SHOP_BIKES[clamp(Number(career.owned.includes(career.selected)?career.selected:0),0,9)].color;
+function saveCareer(){try{localStorage.setItem('pedalrush.career.v1',JSON.stringify(career));}catch(e){}}
+function setText(id,value){const el=$(id);if(el)el.textContent=value;}
+function renderCareer(){
+  setText('coinCount','🪙 '+career.coins);
+  setText('stageType','STAGE '+(career.selected+1)+' / 5 · '+CAREER_STAGES[career.selected].theme);
+  setText('stageName',CAREER_STAGES[career.selected].name);
+  setText('stageState',career.selected<=career.unlocked?'UNLOCKED':'LOCKED');
+  $('stagePrev').disabled=career.selected<=0;
+  $('stageNext').disabled=career.selected>=career.unlocked;
+}
+function renderShop(){
+  setText('garageBalance','🪙 '+career.coins+' Coins');
+  const shop=$('bikeShop');shop.innerHTML='';
+  SHOP_BIKES.forEach((b,i)=>{
+    const owned=career.owned.includes(i), selected=career.selectedBike===i;
+    const button=document.createElement('button');
+    button.type='button';button.className='shop-bike'+(selected?' selected':'');
+    button.disabled=!owned && career.coins<b.price;
+    button.innerHTML='<i class="bike-swatch"></i><span></span>';
+    button.querySelector('i').style.background=b.color;
+    button.querySelector('span').innerHTML='';
+    const name=document.createElement('b');name.textContent=b.name;
+    const small=document.createElement('small');small.textContent=owned?(selected?'SELECTED':'OWNED'):'🪙 '+b.price;
+    button.querySelector('span').append(name,small);
+    button.addEventListener('click',()=>{
+      if(!career.owned.includes(i)){if(career.coins<b.price)return;career.coins-=b.price;career.owned.push(i);}
+      career.selectedBike=i;heroBikeColor=b.color;saveCareer();renderShop();renderCareer();
+    });
+    shop.appendChild(button);
+  });
+  ['speed','handling','stamina'].forEach(k=>setText(k+'Level',career.upgrades[k]||0));
+  ['speed','handling','stamina'].forEach(k=>{
+    const btn=$(k+'Upgrade'),level=career.upgrades[k]||0,cost=250*(level+1);
+    btn.textContent=level>=5?'MAX LEVEL':'Upgrade · '+cost;
+    btn.disabled=level>=5||career.coins<cost;
+    btn.onclick=()=>{if(level>=5||career.coins<cost)return;career.coins-=cost;career.upgrades[k]=level+1;saveCareer();renderShop();};
+  });
+}
+career.selectedBike=career.selectedBike===undefined?0:career.selectedBike;
+if(!career.owned.includes(career.selectedBike))career.selectedBike=0;
+heroBikeColor=SHOP_BIKES[career.selectedBike].color;
+function openGarage(){renderShop();$('garagePanel').hidden=false;}
+$('garageOpen').addEventListener('click',openGarage);
+$('garageClose').addEventListener('click',()=>{$('garagePanel').hidden=true;});
+$('stagePrev').addEventListener('click',()=>{career.selected=Math.max(0,career.selected-1);saveCareer();renderCareer();});
+$('stageNext').addEventListener('click',()=>{career.selected=Math.min(career.unlocked,career.selected+1);saveCareer();renderCareer();});
+renderCareer();
+
+// Use the chosen bike paint on the player rider.
+const originalHeroUpper=heroUpper;
+heroUpper=function(hi){const old=ctx.fillStyle;originalHeroUpper(hi);ctx.fillStyle=heroBikeColor;ctx.fillRect(-13.2,-80.5,26.4,4.2);ctx.fillStyle=old;};
+
+// Award coins and unlock the next stage after each completed race.
+const originalShowResult=showResult;
+showResult=function(){
+  const place=P.place||8;
+  const reward=(place===1?500:place===2?300:place===3?200:100)+100;
+  career.coins+=reward;
+  let unlockedText='+'+reward+' COINS EARNED';
+  if(place<=3 && career.unlocked<4){career.unlocked++;unlockedText+=' · NEW STAGE UNLOCKED';}
+  saveCareer();
+  originalShowResult();
+  $('resEyebrow').textContent += ' · '+unlockedText;
+  renderCareer();
+};
 
 // ---------- input ----------
 const MAP = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ' ': 'sprint', Shift: 'sprint', ArrowDown: 'brake', s: 'brake', S: 'brake' };
