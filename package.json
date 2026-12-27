@@ -1,18 +1,20 @@
 {
-  "name": "pedal-rush-android",
-  "version": "1.0.0",
+  "name": "pedal-rush-v2",
+  "version": "2.0.0",
   "private": true,
-  "description": "Pedal Rush Android wrapper built with Capacitor",
+  "description": "Pedal Rush 3D cycling racing game for Android",
   "scripts": {
-    "build": "echo Web assets are in www",
-    "android:add": "cap add android",
-    "android:sync": "cap sync android"
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
     "@capacitor/android": "6.1.2",
-    "@capacitor/core": "6.1.2"
+    "@capacitor/core": "6.1.2",
+    "three": "^0.170.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "6.1.2"
+    "@capacitor/cli": "6.1.2",
+    "vite": "^6.0.5"
   }
 }
